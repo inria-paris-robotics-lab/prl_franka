@@ -1,0 +1,112 @@
+<?xml version="1.0"?>
+<!--
+  ros2_control block for mujoco_ros2_control, and <mujoco_extras>: MJCF applied by
+  launch/sim_mujoco.launch.py after MuJoCo compiles this URDF. joint/body/geom elements
+  override the compiled element with the same name, other elements are merged as MJCF sections.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- initial_positions: "q1 ... q7 [finger]" -->
+  <xacro:macro name="prl_franka_mujoco" params="arm_id prefix hand mujoco_model headless initial_positions">
+    <xacro:property name="q0" value="${[float(v) for v in str(initial_positions).split()]}"/>
+    <xacro:property name="j" value="${prefix}${arm_id}"/>
+
+    <ros2_control name="MujocoSystem" type="system">
+      <hardware>
+        <plugin>mujoco_ros2_control/MujocoSystemInterface</plugin>
+        <param name="mujoco_model">${mujoco_model}</param>
+        <param name="headless">${headless}</param>
+      </hardware>
+      <xacro:macro name="mujoco_arm_joint" params="n">
+        <joint name="${j}_joint${n}">
+          <command_interface name="effort"/>
+          <state_interface name="position">
+            <param name="initial_value">${q0[n - 1]}</param>
+          </state_interface>
+          <state_interface name="velocity"/>
+          <state_interface name="effort"/>
+        </joint>
+      </xacro:macro>
+      <xacro:mujoco_arm_joint n="1"/>
+      <xacro:mujoco_arm_joint n="2"/>
+      <xacro:mujoco_arm_joint n="3"/>
+      <xacro:mujoco_arm_joint n="4"/>
+      <xacro:mujoco_arm_joint n="5"/>
+      <xacro:mujoco_arm_joint n="6"/>
+      <xacro:mujoco_arm_joint n="7"/>
+      <xacro:if value="${hand}">
+        <joint name="${j}_finger_joint1">
+          <command_interface name="position"/>
+          <state_interface name="position">
+            <param name="initial_value">${q0[7] if len(q0) > 7 else 0.0}</param>
+          </state_interface>
+          <state_interface name="velocity"/>
+        </joint>
+      </xacro:if>
+    </ros2_control>
+
+    <mujoco_extras>
+      <!-- match the 1 kHz controller_manager rate -->
+      <option timestep="0.001" integrator="implicitfast"/>
+
+      <!-- Reflected motor inertia, not in the URDF. Without it the real controller gains chatter. -->
+      <xacro:property name="dyn" value="${xacro.load_yaml('$(find franka_description)/robots/' + arm_id + '/dynamics.yaml')}"/>
+      <xacro:macro name="mujoco_armature" params="n">
+        <xacro:property name="m" value="${dyn['joint' + str(n)]['dynamic']}"/>
+        <joint name="${j}_joint${n}" armature="${m['motor_inertia'] * m['gear_ratio'] ** 2}"/>
+      </xacro:macro>
+      <xacro:mujoco_armature n="1"/>
+      <xacro:mujoco_armature n="2"/>
+      <xacro:mujoco_armature n="3"/>
+      <xacro:mujoco_armature n="4"/>
+      <xacro:mujoco_armature n="5"/>
+      <xacro:mujoco_armature n="6"/>
+      <xacro:mujoco_armature n="7"/>
+
+      <!-- As on the real FR3, commanded torques exclude gravity -->
+      <body name="${j}_link1" gravcomp="1"/>
+      <body name="${j}_link2" gravcomp="1"/>
+      <body name="${j}_link3" gravcomp="1"/>
+      <body name="${j}_link4" gravcomp="1"/>
+      <body name="${j}_link5" gravcomp="1"/>
+      <body name="${j}_link6" gravcomp="1"/>
+      <body name="${j}_link7" gravcomp="1"/>
+      <xacro:if value="${hand}">
+        <body name="${j}_hand" gravcomp="1"/>
+        <body name="${j}_leftfinger" gravcomp="1"/>
+        <body name="${j}_rightfinger" gravcomp="1"/>
+      </xacro:if>
+
+      <actuator>
+        <motor name="${j}_joint1" joint="${j}_joint1" ctrlrange="-87 87"/>
+        <motor name="${j}_joint2" joint="${j}_joint2" ctrlrange="-87 87"/>
+        <motor name="${j}_joint3" joint="${j}_joint3" ctrlrange="-87 87"/>
+        <motor name="${j}_joint4" joint="${j}_joint4" ctrlrange="-87 87"/>
+        <motor name="${j}_joint5" joint="${j}_joint5" ctrlrange="-12 12"/>
+        <motor name="${j}_joint6" joint="${j}_joint6" ctrlrange="-12 12"/>
+        <motor name="${j}_joint7" joint="${j}_joint7" ctrlrange="-12 12"/>
+        <xacro:if value="${hand}">
+          <position name="${j}_finger_joint1" joint="${j}_finger_joint1" kp="100" dampratio="1"
+                    ctrlrange="0 0.04" forcerange="-100 100"/>
+        </xacro:if>
+      </actuator>
+
+      <xacro:if value="${hand}">
+        <!-- replaces the URDF mimic -->
+        <equality>
+          <joint joint1="${j}_finger_joint1" joint2="${j}_finger_joint2" solimp="0.95 0.99 0.001" solref="0.005 1"/>
+        </equality>
+      </xacro:if>
+
+      <contact>
+        <!-- the cable guard is only a MoveIt obstacle -->
+        <exclude body1="${j}_cable_guard" body2="${j}_link1"/>
+      </contact>
+
+      <worldbody>
+        <light pos="0 0 3" dir="0 0 -1" directional="true"/>
+        <geom name="floor" type="plane" size="0 0 0.05" rgba="0.8 0.8 0.8 1"/>
+      </worldbody>
+    </mujoco_extras>
+  </xacro:macro>
+</robot>
