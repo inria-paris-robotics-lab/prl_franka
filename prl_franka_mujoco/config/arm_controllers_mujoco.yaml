@@ -1,0 +1,5 @@
+# Overrides of prl_franka_control/config/arm/arm_controllers.yaml for MuJoCo.
+torque_passthrough_controller:
+  ros__parameters:
+    # No robot_model interface in MuJoCo, and gravity is already compensated (gravcomp)
+    gravity_source: "none"
