@@ -3,3 +3,7 @@ repositories:
     type: git
     url: https://github.com/inria-paris-robotics-lab/prl_franka_configuration.git
     version: master
+  robotiq:
+    type: git
+    url: https://github.com/inria-paris-robotics-lab/robotiq.git
+    version: ros2

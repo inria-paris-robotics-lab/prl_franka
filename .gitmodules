@@ -1,4 +1,0 @@
-[submodule "robotiq"]
-	path = robotiq
-	url = https://github.com/inria-paris-robotics-lab/robotiq.git
-	branch = ros2
