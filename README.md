@@ -1,6 +1,6 @@
 # PRL Franka — ROS 2 Setup
 
-This project provides a complete **ROS 2 development environment** based on **Pixi**, including packages for **description, simulation, control, and motion planning** of the **Franka Robot** robot, developed by the **Paris Robotics Lab (PRL)**.
+This project provides a complete **ROS 2 development environment** including packages for **description, simulation, control, and motion planning** of the **Franka Robot** robot, developed by the **Paris Robotics Lab (PRL)**.
 
 ---
 
@@ -17,52 +17,28 @@ This project provides a complete **ROS 2 development environment** based on **Pi
 
 ## Prerequisites
 
-* **Pixi** installed on your system
+* **ROS 2** installed on your system
+* **vcstool** (`sudo apt install python3-vcstool`) to fetch the dependencies
+* **rosdep** to install system dependencies
 * **Pre-commit** installed for code quality checks
 
 ---
 
 ## Installation
 
-Clone the repository and set up the workspace:
+Create a workspace, clone the repository and import its dependencies (`dependencies.repos`):
 
 ```bash
+mkdir -p ~/franka_ws/src && cd ~/franka_ws/src
 git clone https://github.com/inria-paris-robotics-lab/prl_franka.git
-cd prl_franka
+vcs import < prl_franka/dependencies.repos
 ```
 
----
-
-## 1. Environment Setup (Pixi)
-
-Build the Pixi environment and install dependencies:
-
-> [!NOTE]
-> The `run-post-link-scripts insecure` setting is required to allow ROS setup scripts to run.*
+Install the system dependencies and build the workspace:
 
 ```bash
-# Allow post-link scripts (needed for ROS autocompletion)
-pixi config set --local run-post-link-scripts insecure
-
-# Install dependencies
-pixi install
-```
-
-Activate the Pixi environment:
-> [!NOTE]
-> For the first launch, this may take a while as Pixi builds the ros2 workspace from source.
-```bash
-pixi shell
-```
-
----
-
-## 2. Build the ROS 2 Workspace
-
-Normally, Pixi should automatically build the ROS 2 workspace on the first launch. If you need to rebuild manually:
-
-```bash
-cd ws
+cd ~/franka_ws
+rosdep install --from-paths src --ignore-src -r -y
 colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release
 ```
 
